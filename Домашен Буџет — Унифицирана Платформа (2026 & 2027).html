@@ -1,0 +1,1893 @@
+<!DOCTYPE html>
+<html lang="mk" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Домашен Буџет — Унифицирана Платформа (2026 &amp; 2027)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .custom-scroll::-webkit-scrollbar { width: 7px; height: 7px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .dark .custom-scroll::-webkit-scrollbar-thumb { background: #475569; }
+    input[type="range"] { accent-color: #4f46e5; }
+    input.inline-num::-webkit-outer-spin-button,
+    input.inline-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    input.inline-num { -moz-appearance: textfield; }
+
+    /* =========================================================================
+       СТРОГО НЕПРОЅИРНИ (100% OPAQUE) STICKY РЕДОВИ И КОЛОНИ ЗА ТАБ 2 МАТРИЦА
+       ========================================================================= */
+    .matrix-table {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: max-content;
+      min-width: 100%;
+    }
+    .matrix-table th,
+    .matrix-table td {
+      border-right: 1px solid #e2e8f0;
+      border-bottom: 1px solid #e2e8f0;
+      background-clip: padding-box;
+    }
+    .dark .matrix-table th,
+    .dark .matrix-table td {
+      border-right-color: #334155;
+      border-bottom-color: #334155;
+    }
+
+    /* Sticky Header (top: 0) */
+    .matrix-table thead tr.hdr-row th {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background-color: #f8fafc !important;
+      height: 38px;
+    }
+    .dark .matrix-table thead tr.hdr-row th {
+      background-color: #1e293b !important;
+    }
+
+    /* Sticky Daily Total Row (top: 38px) */
+    .matrix-table thead tr.total-row th,
+    .matrix-table thead tr.total-row td {
+      position: sticky;
+      top: 38px;
+      z-index: 25;
+      background-color: #eef2ff !important;
+      border-bottom: 2px solid #818cf8 !important;
+    }
+    .dark .matrix-table thead tr.total-row th,
+    .dark .matrix-table thead tr.total-row td {
+      background-color: #1e1b4b !important;
+      border-bottom-color: #6366f1 !important;
+    }
+
+    /* Sticky Left Columns */
+    .sticky-col-g {
+      position: sticky;
+      left: 0;
+      width: 155px;
+      min-width: 155px;
+      max-width: 155px;
+      z-index: 15;
+      background-color: #ffffff !important;
+    }
+    .dark .sticky-col-g { background-color: #0f172a !important; }
+
+    .sticky-col-i {
+      position: sticky;
+      left: 155px;
+      width: 185px;
+      min-width: 185px;
+      max-width: 185px;
+      z-index: 15;
+      background-color: #ffffff !important;
+      box-shadow: 2px 0 0 0 #cbd5e1;
+    }
+    .dark .sticky-col-i {
+      background-color: #0f172a !important;
+      box-shadow: 2px 0 0 0 #475569;
+    }
+
+    /* Sticky Right Columns */
+    .sticky-col-rem {
+      position: sticky;
+      right: 0;
+      width: 96px;
+      min-width: 96px;
+      z-index: 15;
+      background-color: #ffffff !important;
+    }
+    .dark .sticky-col-rem { background-color: #0f172a !important; }
+
+    .sticky-col-lim {
+      position: sticky;
+      right: 96px;
+      width: 100px;
+      min-width: 100px;
+      z-index: 15;
+      background-color: #ffffff !important;
+    }
+    .dark .sticky-col-lim { background-color: #0f172a !important; }
+
+    .sticky-col-tot {
+      position: sticky;
+      right: 196px;
+      width: 96px;
+      min-width: 96px;
+      z-index: 15;
+      background-color: #ffffff !important;
+      box-shadow: -2px 0 0 0 #cbd5e1;
+    }
+    .dark .sticky-col-tot {
+      background-color: #0f172a !important;
+      box-shadow: -2px 0 0 0 #475569;
+    }
+
+    /* Intersections (top-left & top-right corners) -> z-index: 40 */
+    .matrix-table thead tr.hdr-row .sticky-col-g,
+    .matrix-table thead tr.hdr-row .sticky-col-i,
+    .matrix-table thead tr.hdr-row .sticky-col-tot,
+    .matrix-table thead tr.hdr-row .sticky-col-lim,
+    .matrix-table thead tr.hdr-row .sticky-col-rem {
+      z-index: 40 !important;
+      background-color: #f1f5f9 !important;
+    }
+    .dark .matrix-table thead tr.hdr-row .sticky-col-g,
+    .dark .matrix-table thead tr.hdr-row .sticky-col-i,
+    .dark .matrix-table thead tr.hdr-row .sticky-col-tot,
+    .dark .matrix-table thead tr.hdr-row .sticky-col-lim,
+    .dark .matrix-table thead tr.hdr-row .sticky-col-rem {
+      background-color: #1e293b !important;
+    }
+
+    .matrix-table thead tr.total-row .sticky-col-g,
+    .matrix-table thead tr.total-row .sticky-col-i,
+    .matrix-table thead tr.total-row .sticky-col-tot,
+    .matrix-table thead tr.total-row .sticky-col-lim,
+    .matrix-table thead tr.total-row .sticky-col-rem {
+      z-index: 38 !important;
+      background-color: #e0e7ff !important;
+    }
+    .dark .matrix-table thead tr.total-row .sticky-col-g,
+    .dark .matrix-table thead tr.total-row .sticky-col-i,
+    .dark .matrix-table thead tr.total-row .sticky-col-tot,
+    .dark .matrix-table thead tr.total-row .sticky-col-lim,
+    .dark .matrix-table thead tr.total-row .sticky-col-rem {
+      background-color: #1e1b4b !important;
+    }
+
+    .donut-path { transition: opacity 0.15s ease; }
+    .donut-path:hover { opacity: 0.9; }
+  </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased min-h-screen transition-colors duration-200">
+
+  <!-- ГОРНА НАВИГАЦИСКА ЛЕНТА -->
+  <header class="sticky top-0 z-50 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="max-w-[1640px] mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <!-- Лого и наслов -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-sm shadow-sm shrink-0">
+            ДБ
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight text-slate-900 dark:text-white">
+              Домашен Буџет — Унифицирана Платформа (2026 &amp; 2027)
+            </h1>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">
+              Активен месец: <strong id="headerActiveMonth" class="text-indigo-600 dark:text-indigo-400">Декември 2026</strong> • Извор: <code class="font-mono text-indigo-600 dark:text-indigo-400">Буџет_и_Анализа</code>
+            </p>
+          </div>
+        </div>
+
+        <!-- Глобални контроли -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5">
+            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 hidden sm:inline">Месец:</span>
+            <select id="globalMonthSelect" onchange="changeActiveMonth(this.value)" class="bg-transparent text-xs font-bold text-slate-900 dark:text-white focus:outline-none cursor-pointer"></select>
+          </div>
+
+          <div class="bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl inline-flex items-center border border-slate-200 dark:border-slate-700">
+            <button id="btnMKD" onclick="setCurrency('MKD')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition">МКД</button>
+            <button id="btnEUR" onclick="setCurrency('EUR')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition">ЕУР (€)</button>
+          </div>
+
+          <button id="themeToggleBtn" onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+            🌙 Темен мод
+          </button>
+
+          <span id="saveIndicator" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1.5 rounded-xl">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Зачувано
+          </span>
+        </div>
+      </div>
+
+      <!-- 8 ПОВРЗАНИ ТАБОВИ -->
+      <nav class="mt-3 flex gap-1.5 overflow-x-auto custom-scroll pb-1" role="tablist">
+        <button data-tab="pie" onclick="switchTab('pie')" class="tab-btn whitespace-nowrap px-3 py-2 rounded-xl text-xs font-bold transition">1. Пита Преглед</button>
+        <button data-tab="matrix" onclick="switchTab('matrix')" class="tab-btn whitespace-nowrap px-3 py-2 rounded-xl text-xs font-bold transition">2. Внес &amp; Матрица</button>
+        <button data-tab="analysis" onclick="switchTab('analysis')" class="tab-btn whitespace-nowrap px-3 py-2 rounded-xl text-xs font-bold transition">3. Анализа 2026 &amp; Heatmap</button>
+        <button data-tab="income" onclick="switchTab('income')" class="tab-btn whitespace-nowrap px-3 py-2 rounded-xl text-xs font-bold transition">4. Приходи и Кредити</button>
+        <button data-tab="ai" onclick="switchTab('ai')" class="tab-btn whitespace-nowrap px-3 py-2 rounded-xl text-xs font-bold transition">5. AI Прашалник 2027</button>
+        <button data-tab="savings" onclick="switchTab('savings')" class="tab-btn whitespace-nowrap px-3 py-2 rounded-xl text-xs font-bold transition">6. Заштеди &amp; Bucket System</button>
+        <button data-tab="tx" onclick="switchTab('tx')" class="tab-btn whitespace-nowrap px-3 py-2 rounded-xl text-xs font-bold transition">7. Глобални Трансакции</button>
+        <button data-tab="sync" onclick="switchTab('sync')" class="tab-btn whitespace-nowrap px-3 py-2 rounded-xl text-xs font-bold transition">8. Google Sheets Sync</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-[1640px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- =================================================================== -->
+    <!-- ТАБ 1: ПИТА ПРЕГЛЕД                                                 -->
+    <!-- =================================================================== -->
+    <section id="tab-pie" class="tab-panel space-y-6">
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <!-- Лева колона: Месечни приливи -->
+        <div class="xl:col-span-3 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900 dark:text-white">Месечни приливи</h2>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Извор: <code class="font-mono">Буџет_и_Анализа</code></p>
+            </div>
+            <span id="pieIncBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">0 акт.</span>
+          </div>
+          <div id="pieIncomeList" class="divide-y divide-slate-100 dark:divide-slate-800 max-h-[380px] overflow-y-auto custom-scroll p-2 space-y-1"></div>
+          <div class="px-4 py-3 bg-slate-50 dark:bg-slate-800/80 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-600 dark:text-slate-300">Вкупно активни</span>
+            <span id="pieTotalIncomeLeft" class="text-base font-extrabold text-indigo-600 dark:text-indigo-400 tabular-nums">0 ден.</span>
+          </div>
+        </div>
+
+        <!-- Средна колона: Интерактивна SVG Donut Пита + Чекбокс филтри -->
+        <div class="xl:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 flex flex-col items-center">
+          <div class="w-full flex items-center justify-between mb-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">Интерактивна Пита Преглед</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Активен месец: <strong id="pieActiveMonthLabel">Декември 2026</strong></p>
+            </div>
+            <span id="pieBalanceBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Балансирано</span>
+          </div>
+
+          <div class="relative w-full max-w-[380px] aspect-square flex items-center justify-center my-2">
+            <svg id="donutSvg" viewBox="0 0 360 360" class="w-full h-full overflow-visible select-none"></svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none px-12 text-center">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Достапни приливи</span>
+              <span id="donutCenterIncome" class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5 tabular-nums">0 ден.</span>
+              <div class="w-16 h-px bg-slate-200 dark:bg-slate-700 my-2"></div>
+              <div class="grid grid-cols-2 gap-3 text-center">
+                <div>
+                  <div class="text-[10px] uppercase font-semibold text-slate-400">Потрошено</div>
+                  <div id="donutCenterSpent" class="text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">0 ден.</div>
+                </div>
+                <div>
+                  <div class="text-[10px] uppercase font-semibold text-slate-400">Преостанува</div>
+                  <div id="donutCenterRem" class="text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">0 ден.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ЧЕКБОКС ФИЛТРИ (Заштеди, Кредити, Слободен лимит) -->
+          <div class="w-full mt-2 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap justify-center gap-3">
+            <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+              <input id="fltSavings" type="checkbox" checked onchange="togglePieFilter('savings', this.checked)" class="w-4 h-4 accent-emerald-600 rounded" />
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Заштеди
+            </label>
+            <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer px-3 py-1.5 rounded-xl bg-orange-50 dark:bg-orange-950/40 text-orange-800 dark:text-orange-300 border border-orange-200 dark:border-orange-800">
+              <input id="fltCredits" type="checkbox" checked onchange="togglePieFilter('credits', this.checked)" class="w-4 h-4 accent-orange-500 rounded" />
+              <span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span> Кредити
+            </label>
+            <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer px-3 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
+              <input id="fltFree" type="checkbox" checked onchange="togglePieFilter('free', this.checked)" class="w-4 h-4 accent-sky-500 rounded" />
+              <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span> Слободен лимит
+            </label>
+          </div>
+
+          <div class="w-full mt-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-slate-600 dark:text-slate-300">
+            <span class="flex items-center gap-1.5"><span class="w-3.5 h-2.5 rounded bg-indigo-500/25 border border-indigo-500/40 inline-block"></span> Бледа = Лимит</span>
+            <span class="flex items-center gap-1.5"><span class="w-3.5 h-2.5 rounded bg-indigo-500 inline-block"></span> Полна = Потрошено</span>
+            <span class="flex items-center gap-1.5"><span class="w-3.5 h-2.5 rounded bg-red-500 inline-block"></span> Црвен прстен = Пречекорено</span>
+          </div>
+        </div>
+
+        <!-- Десна колона: Легенда по категории -->
+        <div class="xl:col-span-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white">Сектори (План vs Реално)</h2>
+            <button onclick="switchTab('matrix')" class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline">Отвори матрица →</button>
+          </div>
+          <div id="pieSectorList" class="divide-y divide-slate-100 dark:divide-slate-800 max-h-[580px] overflow-y-auto custom-scroll p-2 space-y-1.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ТАБ 2: ВНЕС & МЕСЕЧНА МАТРИЦА (01.09–31.09, 49 АТРИБУТИ)            -->
+    <!-- =================================================================== -->
+    <section id="tab-matrix" class="tab-panel hidden space-y-5">
+      <!-- KPI + Контроли -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">Внес &amp; Месечна Матрица (01.09 – 31.09)</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">49 атрибути • Секоја ќелија ја чува поединечната дневна вредност • Sticky непроѕирни тотали</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="matrixGroupFilter" onchange="renderMatrixTab()" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="ALL">Сите групи</option>
+            </select>
+            <div class="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5">
+              <span class="text-[11px] text-slate-500">Тековен ден:</span>
+              <input id="burnDayInput" type="number" min="1" max="31" value="30" oninput="updateBurnDay(this.value)" class="w-10 text-center text-xs font-bold bg-transparent focus:outline-none tabular-nums" />
+              <span class="text-[11px] text-slate-400">/ 31</span>
+            </div>
+            <button onclick="switchTab('analysis')" class="px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-bold hover:bg-amber-100 transition">
+              Топлинска мапа (Heatmap) →
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-bold uppercase text-slate-500">Темпо (Burn Rate)</span>
+              <span id="burnStatusPill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Под темпо</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span id="burnSpentPct" class="text-xl font-extrabold text-slate-900 dark:text-white tabular-nums">0%</span>
+              <span class="text-[11px] text-slate-500">од план (<strong id="burnTimePct">96.8%</strong> ден)</span>
+            </div>
+            <div class="mt-2 relative h-2 w-full bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+              <div id="burnSpentBar" class="h-full bg-indigo-600 rounded-full transition-all" style="width: 0%"></div>
+              <div id="burnTimeMarker" class="absolute top-0 bottom-0 w-0.5 bg-slate-900 dark:bg-white" style="left: 96.8%"></div>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <div class="text-[11px] font-bold uppercase text-slate-500">Безбеден дневен лимит</div>
+            <div id="safeDailyLimit" class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">0 ден.</div>
+            <div class="text-[11px] text-slate-500 mt-1">За преостанатите <strong id="remainingDaysLbl">1</strong> дена</div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <div class="text-[11px] font-bold uppercase text-slate-500">Вкупно потрошено</div>
+            <div id="matrixTotalSpentKpi" class="text-xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-1 tabular-nums">0 ден.</div>
+            <div class="text-[11px] text-slate-500 mt-1">Месечен план: <strong id="matrixTotalLimitKpi" class="tabular-nums">0 ден.</strong></div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <div class="text-[11px] font-bold uppercase text-slate-500">Вкупен остаток</div>
+            <div id="matrixTotalRemKpi" class="text-xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">0 ден.</div>
+            <div id="matrixSelectedDayInfo" class="text-[11px] text-slate-500 mt-1">Кликни на ден од графиконот</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Кликабилен дневен Chart.js графикон -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Дневна потрошувачка (01.09 – 31.09)</h3>
+            <p class="text-[11px] text-slate-500">Кликни на било кој столб за да го прикажеш прегледот на трошоци за тој ден</p>
+          </div>
+          <button onclick="clearDayFilter()" id="clearDayFilterBtn" class="hidden text-[11px] font-bold text-rose-600 hover:underline">Исчисти филтер за ден</button>
+        </div>
+        <div class="relative h-56 w-full">
+          <canvas id="dailyBarChart"></canvas>
+        </div>
+      </div>
+
+      <!-- НЕПРОЅИРНА STICKY МЕСЕЧНА МАТРИЦА -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="p-3 sm:p-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white">Месечна матрица по денови (01.09 – 31.09)</h3>
+          <span class="text-[11px] text-slate-500">Сите ќелии и колоната „План / Лимит“ се директно едитабилни</span>
+        </div>
+        <div class="overflow-auto custom-scroll max-h-[640px] relative">
+          <table id="matrixTable" class="matrix-table text-xs"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ТАБ 3: АНАЛИЗА 2026 & HEATMAP (12 МЕСЕЦИ)                           -->
+    <!-- =================================================================== -->
+    <section id="tab-analysis" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="text-[11px] font-bold uppercase text-slate-400">Вкупно расходи (2026)</div>
+          <div id="kpi26Total" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">0 ден.</div>
+          <div id="kpi26TotalSub" class="text-xs text-slate-500 mt-1">12 месеци (Јан – Дек)</div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="text-[11px] font-bold uppercase text-slate-400">Месечен просек (2026)</div>
+          <div id="kpi26Avg" class="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-1 tabular-nums">0 ден.</div>
+          <div class="text-xs text-slate-500 mt-1">Просек по месец</div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="text-[11px] font-bold uppercase text-slate-400">Декември 2026 (Во живо)</div>
+          <div id="kpiDec26" class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">0 ден.</div>
+          <div class="text-xs text-slate-500 mt-1">Синхронизирано од Таб 2</div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="text-[11px] font-bold uppercase text-slate-400">Најскап месец (2026)</div>
+          <div id="kpiMaxMonth26" class="text-2xl font-extrabold text-rose-600 dark:text-rose-400 mt-1">Април</div>
+          <div id="kpiMaxMonth26Val" class="text-xs text-slate-500 mt-1 tabular-nums">0 ден.</div>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">Топлинска мапа (Heatmap): 2026 (Јан – Дек)</h3>
+            <p class="text-xs text-slate-500">Зелено = под просек • Жолто = благо зголемено • Црвено = високо пречекорување • Дек 2026 се освежува во живо</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto custom-scroll">
+          <table id="heatmapTable" class="w-full text-center border-collapse text-[11px] min-w-[920px]"></table>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white mb-2">12-месечен тренд на расходи (2026)</h3>
+        <div class="relative h-72 w-full">
+          <canvas id="trend2026Chart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ТАБ 4: ПРИХОДИ И КРЕДИТИ (ИЗВОР: Буџет_и_Анализа)                  -->
+    <!-- =================================================================== -->
+    <section id="tab-income" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="text-[11px] font-bold uppercase text-slate-400">Вкупни месечни приходи</div>
+          <div id="incKpiMon" class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">0 ден.</div>
+          <div id="incKpiAnn" class="text-xs text-slate-500 mt-1">Годишно: 0 ден.</div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="text-[11px] font-bold uppercase text-slate-400">Вкупни месечни кредити</div>
+          <div id="loanKpiMon" class="text-2xl font-extrabold text-orange-600 dark:text-orange-400 mt-1 tabular-nums">0 ден.</div>
+          <div id="loanKpiAnn" class="text-xs text-slate-500 mt-1">Годишно: 0 ден.</div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="text-[11px] font-bold uppercase text-slate-400">Нето по кредити</div>
+          <div id="netAfterLoansMon" class="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-1 tabular-nums">0 ден.</div>
+          <div id="netAfterLoansAnn" class="text-xs text-slate-500 mt-1">Годишно: 0 ден.</div>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Приходи и Кредити (Изворен лист: <code class="font-mono text-indigo-600 dark:text-indigo-400">Буџет_и_Анализа</code>)</h3>
+            <p class="text-[11px] text-slate-500">Месечниот еквивалент се пресметува само за ставките со статус <strong>Активно</strong> (Месечно ×1, Квартално ÷3, Годишно ÷12)</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-left border-collapse text-xs min-w-[740px]">
+            <thead class="bg-slate-50 dark:bg-slate-800 text-slate-500 uppercase text-[11px] font-bold">
+              <tr>
+                <th class="py-2.5 px-4">Тип</th>
+                <th class="py-2.5 px-4">Назив</th>
+                <th class="py-2.5 px-3">Фреквенција</th>
+                <th class="py-2.5 px-3 text-right">Износ (МКД)</th>
+                <th class="py-2.5 px-3 text-right">Месечен еквивалент</th>
+                <th class="py-2.5 px-3 text-center">Статус</th>
+                <th class="py-2.5 px-3 text-center">Акција</th>
+              </tr>
+            </thead>
+            <tbody id="incManagerBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+        <form onsubmit="addIncomeRow(event)" class="p-4 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-700 grid grid-cols-1 sm:grid-cols-5 gap-2">
+          <select id="newIncType" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold">
+            <option value="Приход">Приход</option>
+            <option value="Кредит">Кредит</option>
+          </select>
+          <input id="newIncName" type="text" required placeholder="Назив..." class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs" />
+          <input id="newIncAmt" type="number" min="1" required placeholder="Износ (МКД)" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-bold tabular-nums" />
+          <select id="newIncFreq" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold">
+            <option value="Месечно">Месечно</option>
+            <option value="Квартално">Квартално</option>
+            <option value="Годишно">Годишно</option>
+          </select>
+          <button type="submit" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2 transition">+ Додади ставка</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ТАБ 5: AI ПРАШАЛНИК 2027                                            -->
+    <!-- =================================================================== -->
+    <section id="tab-ai" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">AI Прашалник за планирање на 2027</h2>
+            <p class="text-xs text-slate-500">Означи ги планираните големи трошоци за 2027 за автоматска распределба во Sinking Funds (Таб 6)</p>
+          </div>
+          <div id="aiQuestionsList" class="space-y-3"></div>
+          <div class="flex flex-wrap gap-2 pt-2">
+            <button onclick="calculateAiPlan()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">Пресметај месечна заштеда</button>
+            <button onclick="applyAiToBuckets()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Примени во Bucket System (Таб 6)</button>
+          </div>
+        </div>
+        <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <div>
+            <div class="text-[11px] font-bold uppercase text-indigo-600 dark:text-indigo-400">Пресметан месечен план</div>
+            <div id="aiResultMonthly" class="text-3xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">0 ден./мес</div>
+            <div class="text-xs text-slate-500 mt-0.5">Годишно вкупно: <strong id="aiResultAnnual" class="tabular-nums">0 ден.</strong></div>
+          </div>
+          <div class="relative h-64 w-full">
+            <canvas id="aiPlanChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ТАБ 6: ЗАШТЕДИ & BUCKET SYSTEM (PAY YOURSELF FIRST)                 -->
+    <!-- =================================================================== -->
+    <section id="tab-savings" class="tab-panel hidden space-y-6">
+      <!-- Визуелен проток на пари -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <h2 class="text-base font-bold text-slate-900 dark:text-white mb-3">3-сметковен „Bucket“ систем (Pay Yourself First)</h2>
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-3 items-center text-center text-xs">
+          <div class="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 font-bold text-indigo-800 dark:text-indigo-200">
+            Плати &amp; Приливи<br /><span id="bucketFlowTotal" class="text-sm font-extrabold tabular-nums">208.264 ден.</span>
+          </div>
+          <div class="text-indigo-500 font-extrabold text-lg hidden md:block">→</div>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold">
+            3 Сметки / Картички<br /><span class="text-[10px] text-slate-500">Автоматски трајни налози</span>
+          </div>
+          <div class="text-emerald-500 font-extrabold text-lg hidden md:block">→</div>
+          <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 font-bold text-emerald-800 dark:text-emerald-200">
+            4 Sinking Funds<br /><span class="text-[10px] text-emerald-600">Целни заштеди</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 Bucket сметки -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border-2 border-blue-200 dark:border-blue-900 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-extrabold uppercase text-blue-600">Сметка 1 • Оперативна</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold">Картички</span>
+          </div>
+          <div class="text-2xl font-extrabold tabular-nums">125.000 ден./мес</div>
+          <p class="text-xs text-slate-500 mt-1">За секојдневни трошоци: режиски, храна, деца, транспорт и забава.</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border-2 border-amber-200 dark:border-amber-900 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-extrabold uppercase text-amber-600">Сметка 2 • Акумулатор</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-bold">Sinking Funds</span>
+          </div>
+          <div class="text-2xl font-extrabold tabular-nums">38.500 ден./мес</div>
+          <p class="text-xs text-slate-500 mt-1">+ 100% кирија и бонуси / К-15 за одмори, подароци, автомобил и дом.</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border-2 border-emerald-200 dark:border-emerald-900 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-extrabold uppercase text-emerald-600">Сметка 3 • Wealth Bucket</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold">Инвестиции</span>
+          </div>
+          <div class="text-2xl font-extrabold tabular-nums">Дивиденда + вишок</div>
+          <p class="text-xs text-slate-500 mt-1">100% дивиденда и остаток од плати за итен фонд и долгорочни инвестиции.</p>
+        </div>
+      </div>
+
+      <!-- 4 Едитабилни Sinking Funds -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-4">4 Наменски потфондови (Sinking Funds)</h3>
+        <div id="sinkingFundsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+      </div>
+
+      <!-- Симулатор за голем прилив + Калкулатор за сложена камата -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white">Симулатор за голем прилив</h3>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="setInflowSim(21500, 'Кирија')" class="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-bold border border-indigo-200 dark:border-indigo-800">Кирија (21.500)</button>
+            <button onclick="setInflowSim(70000, 'Бонус / К-15')" class="px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300 text-xs font-bold border border-amber-200 dark:border-amber-800">Бонус / К-15 (70.000)</button>
+            <button onclick="setInflowSim(340800, 'Дивиденда')" class="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-bold border border-emerald-200 dark:border-emerald-800">Дивиденда (340.800)</button>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Износ на прилив (МКД)</label>
+            <input id="inflowSimAmount" type="number" value="70000" oninput="renderInflowSim()" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm font-bold tabular-nums" />
+          </div>
+          <div id="inflowSimResult" class="space-y-2 text-xs pt-2 border-t border-slate-100 dark:border-slate-800"></div>
+        </div>
+
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Калкулатор за сложена камата</h3>
+            <div class="flex items-center gap-3 text-xs">
+              <label>Мес. влог: <input id="ciMonthly" type="number" value="15000" step="1000" oninput="renderCompoundChart()" class="w-20 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1 font-bold tabular-nums" /></label>
+              <label>Принос: <input id="ciRate" type="number" value="8" step="0.5" min="0" max="20" oninput="renderCompoundChart()" class="w-14 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-1 font-bold tabular-nums" />%</label>
+            </div>
+          </div>
+          <div id="ciCards" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+          <div class="relative h-56 w-full">
+            <canvas id="compoundChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ТАБ 7: ГЛОБАЛНИ ТРАНСАКЦИИ                                          -->
+    <!-- =================================================================== -->
+    <section id="tab-tx" class="tab-panel hidden space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Глобални трансакции (сите поединечни дневни внесови)</h2>
+            <p class="text-xs text-slate-500">Декември 2026 • Пребарување и CSV извоз</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="txSearch" type="text" placeholder="Пребарај ставка или група..." oninput="renderTransactionsTab()" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs w-52 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <select id="txGroupFilter" onchange="renderTransactionsTab()" class="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold">
+              <option value="ALL">Сите групи</option>
+            </select>
+            <button onclick="exportTransactionsCsv()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Извоз CSV</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto custom-scroll max-h-[620px]">
+          <table class="w-full text-left border-collapse text-xs min-w-[640px]">
+            <thead class="sticky top-0 bg-slate-50 dark:bg-slate-800 text-slate-500 uppercase text-[11px] font-bold">
+              <tr>
+                <th class="py-2.5 px-4">Ден</th>
+                <th class="py-2.5 px-4">Група</th>
+                <th class="py-2.5 px-4">Атрибут / Ставка</th>
+                <th class="py-2.5 px-4 text-right">Износ</th>
+              </tr>
+            </thead>
+            <tbody id="txTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+            <tfoot id="txTableFoot" class="bg-slate-100 dark:bg-slate-800 font-bold border-t-2 border-slate-300 dark:border-slate-600"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ТАБ 8: GOOGLE SHEETS SYNC (Буџет_и_Анализа + CORS-safe POST)        -->
+    <!-- =================================================================== -->
+    <section id="tab-sync" class="tab-panel hidden space-y-6">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Google Sheets Двонасочна Синхронизација</h2>
+            <p class="text-xs text-slate-500">Залепете го вашиот <code class="font-mono text-indigo-600 dark:text-indigo-400">.../exec</code> Web App URL • Користи <code class="font-mono">text/plain;charset=utf-8</code> за POST без CORS блокада</p>
+          </div>
+          <span id="gsStatusBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 border border-slate-200">Неповрзано</span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="gsWebAppUrl" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button onclick="saveGsUrl()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0">Зачувај линк</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="pullFromGoogleSheets()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">⬇ Преземи (GET)</button>
+          <button onclick="pushToGoogleSheets()" class="px-4 py-2 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 text-white text-xs font-bold transition">⬆ Испрати (POST)</button>
+          <span id="gsSyncMessage" class="text-xs font-medium text-slate-500 ml-1"></span>
+        </div>
+
+        <div>
+          <h3 class="text-xs font-bold uppercase text-slate-400 mb-1.5">Sync Log</h3>
+          <div id="syncLogArea" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[11px] font-mono max-h-40 overflow-y-auto custom-scroll space-y-1 text-slate-600 dark:text-slate-300">
+            <div>Подготвено за синхронизација со Буџет_и_Анализа и December2026...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white">Google Apps Script (<code class="font-mono">Code.gs</code>) — Зачувува формули &amp; чита од <code class="font-mono">Буџет_и_Анализа</code></h3>
+          <button onclick="copyAppsScript()" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Копирај код</button>
+        </div>
+        <pre id="appsScriptCode" class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[11px] font-mono overflow-x-auto leading-relaxed">function doGet(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const monthSheetName = (e && e.parameter && e.parameter.month) ? String(e.parameter.month).trim() : 'December2026';
+  const incSheet = ss.getSheetByName('Буџет_и_Анализа');
+  const incomes = [];
+  if (incSheet) {
+    const vals = incSheet.getDataRange().getValues();
+    for (let i = 1; i < vals.length; i++) {
+      const r = vals[i];
+      if (!r[0] || !r[1]) continue;
+      incomes.push({ rowIndex: i + 1, type: String(r[0]).trim(), name: String(r[1]).trim(), amount: Number(r[2]) || 0, freq: String(r[3] || 'Месечно').trim(), status: String(r[5] || 'Активно').trim() });
+    }
+  }
+  const mSheet = ss.getSheetByName(monthSheetName);
+  const matrix = [];
+  if (mSheet) {
+    const range = mSheet.getDataRange();
+    const values = range.getValues();
+    const formulas = range.getFormulas();
+    const headers = values[0].map(h => String(h || '').trim());
+    let currentGroup = '';
+    for (let i = 2; i < values.length; i++) {
+      if (values[i][0]) currentGroup = String(values[i][0]).trim();
+      const item = String(values[i][1] || '').trim();
+      if (!item || item.toLowerCase() === 'daily total') continue;
+      const days = {};
+      for (let c = 2; c < headers.length; c++) {
+        if (/^\d{1,2}\.\d{2}$/.test(headers[c]) && formulas[i][c] === '' && Number(values[i][c]) > 0) {
+          days[headers[c].padStart(5, '0')] = Number(values[i][c]);
+        }
+      }
+      matrix.push({ rowIndex: i + 1, group: currentGroup, item: item, days: days });
+    }
+  }
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, incomes, matrix })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const payload = JSON.parse((e && e.postData && e.postData.contents) ? e.postData.contents : '{}');
+  const results = [];
+  if (payload.action === 'updateDaily') {
+    const sheet = ss.getSheetByName(payload.month || 'December2026');
+    if (sheet) {
+      const vals = sheet.getDataRange().getValues();
+      const headers = vals[0].map(h => String(h || '').trim());
+      let c = headers.findIndex(h => h.padStart(5, '0') === String(payload.day).padStart(5, '0')) + 1;
+      let r = vals.findIndex((row, idx) => idx >= 2 && String(row[1] || '').trim().toLowerCase() === String(payload.item || '').trim().toLowerCase()) + 1;
+      if (r > 0 && c > 0) {
+        const cell = sheet.getRange(r, c);
+        if (!cell.getFormula()) {
+          cell.setValue(Number(payload.value) || 0);
+          results.push('Ажурирано: ' + payload.item + ' / ' + payload.day + ' = ' + payload.value);
+        } else {
+          results.push('ПРЕСКОКНАТО (формула): ' + r + ',' + c);
+        }
+      }
+    }
+  }
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, results })).setMimeType(ContentService.MimeType.JSON);
+}</pre>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ДИНАМИЧЕН TOOLTIP ЗА SVG ПИТА -->
+  <div id="donutTooltip" class="fixed z-[70] pointer-events-none hidden bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-xl p-3 shadow-2xl border border-slate-200 dark:border-slate-700 text-xs min-w-[200px]">
+    <div class="flex items-center gap-2 mb-1.5 pb-1 border-b border-slate-100 dark:border-slate-800">
+      <span id="ttDot" class="w-3 h-3 rounded-full shrink-0"></span>
+      <span id="ttName" class="font-bold"></span>
+    </div>
+    <div class="flex justify-between gap-4"><span class="text-slate-500">Лимит:</span><span id="ttLim" class="font-semibold tabular-nums"></span></div>
+    <div class="flex justify-between gap-4"><span class="text-slate-500">Потрошено:</span><span id="ttSp" class="font-bold tabular-nums"></span></div>
+    <div class="flex justify-between gap-4"><span class="text-slate-500">Удел / %:</span><span id="ttPct" class="font-extrabold tabular-nums"></span></div>
+    <div id="ttOverRow" class="hidden mt-1.5 pt-1 border-t border-rose-100 dark:border-rose-900 text-rose-600 dark:text-rose-400 font-bold text-[11px]"></div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[80] hidden bg-slate-900 dark:bg-indigo-600 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl"></div>
+
+  <script>
+    // =========================================================================
+    // 1. ГЛОБАЛНИ КОНСТАНТИ (ДЕФИНИРАНИ НА САМИОТ ВРВ)
+    // =========================================================================
+    const STORAGE_KEY = 'domasen_budzet_unified_2026_2027_vFinal';
+    const GS_URL_KEY = 'domasen_budzet_gs_url';
+    const EUR_RATE = 61.5;
+
+    const MONTH_OPTIONS = ['December2026'];
+    const MONTHS_SHORT = ['Јан', 'Фев', 'Мар', 'Апр', 'Мај', 'Јун', 'Јул', 'Авг', 'Сеп', 'Окт', 'Ное', 'Дек'];
+    const DAY_KEYS = Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, '0') + '.09');
+
+    const GROUP_COLORS = {
+      'Трошоци за домот': '#2563eb',
+      'Пазарење': '#16a34a',
+      'Персонално': '#64748b',
+      'Деца': '#8b5cf6',
+      'Изглед и нега': '#d946ef',
+      'Транспорт': '#f59e0b',
+      'Здравје': '#06b6d4',
+      'Забава': '#ec4899',
+      'Подароци': '#e11d48',
+      'Патување': '#0ea5e9',
+      'Заштеди': '#10b981',
+      'Кредити': '#f97316',
+      'Слободен лимит': '#38bdf8'
+    };
+
+    // ТОЧНО 10 ПОЕДИНЕЧНИ ГРУПИ И ТОЧНО 49 АТРИБУТИ ОД ДЕКЕМВРИ 2026
+    const EXCEL_SCHEMA = [
+      // 1. Трошоци за домот (8)
+      { group: 'Трошоци за домот', item: 'Струја', limit: 4000, days: { '02.09': 3450 } },
+      { group: 'Трошоци за домот', item: 'ТВ+Телефон', limit: 4500, days: { '02.09': 1350 } },
+      { group: 'Трошоци за домот', item: 'Вода', limit: 550, days: { '02.09': 1126 } },
+      { group: 'Трошоци за домот', item: 'Двор, Градина, Додатоци', limit: 0, days: {} },
+      { group: 'Трошоци за домот', item: 'Поправки', limit: 0, days: {} },
+      { group: 'Трошоци за домот', item: 'Електрични апарати', limit: 0, days: { '14.09': 3220 } },
+      { group: 'Трошоци за домот', item: 'Парно', limit: 3000, days: {} },
+      { group: 'Трошоци за домот', item: 'Зграда одржување', limit: 750, days: { '02.09': 808 } },
+      // 2. Пазарење (5)
+      { group: 'Пазарење', item: 'Маркет', limit: 22000, days: { '01.09': 1110, '04.09': 400, '05.09': 5830, '06.09': 1025, '08.09': 4460, '10.09': 450, '12.09': 1411, '15.09': 870, '19.09': 1000, '20.09': 3300, '21.09': 1120, '22.09': 434, '24.09': 210, '25.09': 2900, '26.09': 800, '27.09': 920, '29.09': 2370, '30.09': 163 } },
+      { group: 'Пазарење', item: 'Пазар', limit: 2000, days: {} },
+      { group: 'Пазарење', item: 'Домашни производи', limit: 1100, days: { '05.09': 450 } },
+      { group: 'Пазарење', item: 'Пијалоци', limit: 0, days: { '28.09': 1000 } },
+      { group: 'Пазарење', item: 'Пекара', limit: 1500, days: { '28.09': 120, '30.09': 160 } },
+      // 3. Персонално (1)
+      { group: 'Персонално', item: 'Останато', limit: 0, days: { '19.09': 1160, '20.09': 610, '22.09': 110 } },
+      // 4. Деца (6)
+      { group: 'Деца', item: 'Градинка и Школо', limit: 5000, days: { '02.09': 4500, '17.09': 1500 } },
+      { group: 'Деца', item: 'Облека', limit: 6000, days: { '04.09': 1200, '06.09': 460, '19.09': 4300, '24.09': 250 } },
+      { group: 'Деца', item: 'Активности', limit: 6500, days: { '02.09': 2000 } },
+      { group: 'Деца', item: 'Логопед', limit: 0, days: {} },
+      { group: 'Деца', item: 'Книги и прибор', limit: 2000, days: { '21.09': 50, '22.09': 255, '26.09': 190 } },
+      { group: 'Деца', item: 'Играчки', limit: 0, days: {} },
+      // 5. Изглед и нега (4)
+      { group: 'Изглед и нега', item: 'Облека', limit: 6000, days: { '02.09': 800, '04.09': 3700, '10.09': 1300, '13.09': 4310 } },
+      { group: 'Изглед и нега', item: 'Фризер/Бербер', limit: 1000, days: {} },
+      { group: 'Изглед и нега', item: 'Козметика', limit: 1000, days: { '04.09': 880 } },
+      { group: 'Изглед и нега', item: 'Спорт', limit: 0, days: {} },
+      // 6. Транспорт (6)
+      { group: 'Транспорт', item: 'Јавен превоз', limit: 600, days: {} },
+      { group: 'Транспорт', item: 'Гориво', limit: 3000, days: { '11.09': 1000, '20.09': 1000, '29.09': 1500 } },
+      { group: 'Транспорт', item: 'Одржување на автомобил', limit: 0, days: { '05.09': 36000, '10.09': 760, '11.09': 610, '26.09': 12500 } },
+      { group: 'Транспорт', item: 'Регистрација/Осигурување', limit: 0, days: {} },
+      { group: 'Транспорт', item: 'Паркинг', limit: 200, days: { '04.09': 50, '06.09': 100, '13.09': 50, '15.09': 150, '25.09': 100, '29.09': 40 } },
+      { group: 'Транспорт', item: 'Патарини', limit: 320, days: { '20.09': 160 } },
+      // 7. Здравје (6)
+      { group: 'Здравје', item: 'Витамини/Суплементи', limit: 1500, days: {} },
+      { group: 'Здравје', item: 'Леќи', limit: 0, days: {} },
+      { group: 'Здравје', item: 'Посета на доктор', limit: 0, days: {} },
+      { group: 'Здравје', item: 'Забар', limit: 0, days: { '03.09': 1500, '18.09': 1500 } },
+      { group: 'Здравје', item: 'Лабараторија', limit: 1000, days: {} },
+      { group: 'Здравје', item: 'Аптека', limit: 2000, days: { '01.09': 335, '06.09': 70, '09.09': 1970 } },
+      // 8. Забава (5)
+      { group: 'Забава', item: 'Кафе/Ресторани/Бар', limit: 3000, days: { '04.09': 500, '10.09': 1000, '20.09': 250, '23.09': 1060, '27.09': 1300, '29.09': 560 } },
+      { group: 'Забава', item: 'Брза храна', limit: 4000, days: { '03.09': 400, '04.09': 780, '09.09': 320, '10.09': 350, '12.09': 500, '15.09': 570, '16.09': 960, '17.09': 320, '18.09': 500, '23.09': 400, '24.09': 1110, '26.09': 680, '29.09': 718 } },
+      { group: 'Забава', item: 'Нетфликс, Спотифај', limit: 900, days: { '25.09': 900 } },
+      { group: 'Забава', item: 'Концерти, Театар', limit: 0, days: { '13.09': 1600 } },
+      { group: 'Забава', item: 'Прослави', limit: 0, days: {} },
+      // 9. Подароци (1)
+      { group: 'Подароци', item: 'Подароци', limit: 6000, days: { '08.09': 2180, '11.09': 1900, '15.09': 950, '18.09': 795, '23.09': 2015, '24.09': 6510, '29.09': 650 } },
+      // 10. Патување (7)
+      { group: 'Патување', item: 'Сместување', limit: 0, days: { '19.09': 5000 } },
+      { group: 'Патување', item: 'Транспорт', limit: 0, days: {} },
+      { group: 'Патување', item: 'Ресторани, пекари', limit: 0, days: {} },
+      { group: 'Патување', item: 'Маркет', limit: 0, days: {} },
+      { group: 'Патување', item: 'Шопинг', limit: 0, days: {} },
+      { group: 'Патување', item: 'осигурување', limit: 0, days: {} },
+      { group: 'Патување', item: 'Активности', limit: 0, days: {} }
+    ];
+
+    const UNIQUE_GROUPS = [...new Set(EXCEL_SCHEMA.map(r => r.group))];
+
+    // 12-месечна матрица за Heatmap (Јан–Ное историски + Дек во живо од state.matrix)
+    const HEATMAP_2026_DATA = {
+      'Трошоци за домот': [15471, 11791, 10313, 10076, 12465, 22698, 9954, 16024, 9262, 13316, 14351, 0],
+      'Пазарење':         [17940, 31671, 36616, 18707, 30620, 16476, 22146, 30240, 25683, 19239, 38829, 0],
+      'Персонално':       [3370,  3900,  400,   3850,  0,     10960, 4510,  1030,  200,   3300,  2943,  0],
+      'Деца':             [8940,  12270, 19820, 8280,  14045, 7855,  4635,  8800,  10260, 18640, 13868, 0],
+      'Изглед и нега':    [0,     2820,  9414,  1530,  3140,  1920,  8204,  700,   1150,  1680,  3500,  0],
+      'Транспорт':        [5080,  4950,  5530,  22440, 2440,  10480, 5820,  27978, 7380,  10300, 8850,  0],
+      'Здравје':          [15530, 8088,  7673,  5040,  11855, 2850,  36320, 5274,  11706, 6535,  6964,  0],
+      'Забава':           [17685, 17198, 22345, 44980, 27240, 23700, 21670, 26785, 19820, 17931, 11600, 0],
+      'Подароци':         [5150,  4750,  8840,  5910,  12010, 7230,  4170,  9780,  13723, 5325,  3910,  0],
+      'Патување':         [0,     0,     0,     76900, 50200, 8799,  0,     48480, 0,     424,   0,     0]
+    };
+
+    // Почетни приходи од Буџет_и_Анализа (Тотал месечен еквивалент = 208.264 ден./мес, кредити = 0 ден./мес)
+    const DEFAULT_INCOMES = [
+      { id: 1, type: 'Приход', name: 'Плата Петар', amount: 67650, freq: 'Месечно', status: 'Активно' },
+      { id: 2, type: 'Приход', name: 'Плата Нина', amount: 57500, freq: 'Месечно', status: 'Активно' },
+      { id: 3, type: 'Приход', name: 'Кирија', amount: 21500, freq: 'Месечно', status: 'Активно' },
+      { id: 4, type: 'Приход', name: 'Квартален бонус Нина', amount: 27500, freq: 'Квартално', status: 'Активно' },
+      { id: 5, type: 'Приход', name: 'Годишен бонус Нина', amount: 70000, freq: 'Годишно', status: 'Активно' },
+      { id: 6, type: 'Приход', name: 'Дивиденда', amount: 559368, freq: 'Годишно', status: 'Активно' }
+    ];
+
+    const DEFAULT_SINKING_FUNDS = [
+      { id: 'sf_vac', name: 'Одмори и патувања', monthly: 12000, saved: 0, goal: 144000, color: '#0ea5e9' },
+      { id: 'sf_gift', name: 'Подароци и прослави', monthly: 7500, saved: 0, goal: 90000, color: '#e11d48' },
+      { id: 'sf_car', name: 'Автомобил и сервис', monthly: 10000, saved: 0, goal: 120000, color: '#f59e0b' },
+      { id: 'sf_home', name: 'Дом и здравје', monthly: 9000, saved: 0, goal: 108000, color: '#10b981' }
+    ];
+
+    const DEFAULT_AI_QUESTIONS = [
+      { id: 'ai_vac', label: 'Летување / Зимување и викенди', checked: true, amount: 144000, freq: 'Годишно', fundId: 'sf_vac' },
+      { id: 'ai_gift', label: 'Родендени, празници и свадби', checked: true, amount: 90000, freq: 'Годишно', fundId: 'sf_gift' },
+      { id: 'ai_car', label: 'Регистрација, гуми и сервис на возило', checked: true, amount: 60000, freq: 'Годишно', fundId: 'sf_car' },
+      { id: 'ai_home', label: 'Поправки во дом и стоматологија', checked: true, amount: 48000, freq: 'Годишно', fundId: 'sf_home' },
+      { id: 'ai_edu', label: 'Дополнителна едукација / курсеви за деца', checked: false, amount: 30000, freq: 'Годишно', fundId: 'sf_home' }
+    ];
+
+    // =========================================================================
+    // 2. ПОМОШНИ ФУНКЦИИ (SAFE STORAGE, ФОРМАТИРАЊЕ, TOAST, METRICS)
+    // =========================================================================
+    function cloneObj(o) { return JSON.parse(JSON.stringify(o)); }
+
+    function safeSave(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (err) {
+        console.warn('localStorage save error:', err);
+      }
+    }
+
+    function safeLoad(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        return parsed || fallback;
+      } catch (err) {
+        console.warn('localStorage load error:', err);
+        return fallback;
+      }
+    }
+
+    function createInitialState() {
+      return {
+        theme: 'light',
+        currency: 'MKD',
+        activeTab: 'pie',
+        activeMonth: 'December2026',
+        burnDay: 30,
+        selectedDayFilter: null,
+        pieFilters: { savings: true, credits: true, free: true },
+        matrix: cloneObj(EXCEL_SCHEMA),
+        incomes: cloneObj(DEFAULT_INCOMES),
+        sinkingFunds: cloneObj(DEFAULT_SINKING_FUNDS),
+        aiQuestions: cloneObj(DEFAULT_AI_QUESTIONS)
+      };
+    }
+
+    let state = Object.assign(createInitialState(), safeLoad(STORAGE_KEY, {}));
+    if (!Array.isArray(state.matrix) || state.matrix.length !== 49) {
+      state.matrix = cloneObj(EXCEL_SCHEMA);
+    }
+    if (!state.pieFilters) state.pieFilters = { savings: true, credits: true, free: true };
+    let charts = {};
+
+    function saveState() { safeSave(STORAGE_KEY, state); }
+
+    function fmt(mkd) {
+      const val = state.currency === 'EUR' ? (Number(mkd) || 0) / EUR_RATE : (Number(mkd) || 0);
+      const str = Math.round(val).toLocaleString('de-DE');
+      return state.currency === 'EUR' ? `€${str}` : `${str} ден.`;
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function getMonthlyEq(row) {
+      if (row.status !== 'Активно') return 0;
+      const amt = Number(row.amount) || 0;
+      if (row.freq === 'Месечно') return amt;
+      if (row.freq === 'Квартално') return amt / 3;
+      return amt / 12;
+    }
+
+    // ЕДИНСТВЕН ИЗВОР НА ВИСТИНА ЗА СИТЕ ТАБОВИ
+    function computeMonthMetrics() {
+      const groupSpent = {};
+      const groupLimit = {};
+      UNIQUE_GROUPS.forEach(g => { groupSpent[g] = 0; groupLimit[g] = 0; });
+
+      const dailyTotals = {};
+      DAY_KEYS.forEach(d => { dailyTotals[d] = 0; });
+
+      let totalSpent = 0;
+      let totalLimit = 0;
+
+      state.matrix.forEach(row => {
+        const lim = Number(row.limit) || 0;
+        let rowSum = 0;
+        if (row.days && typeof row.days === 'object') {
+          Object.entries(row.days).forEach(([dk, val]) => {
+            const num = Number(val) || 0;
+            if (num > 0) {
+              rowSum += num;
+              if (dailyTotals[dk] !== undefined) dailyTotals[dk] += num;
+            }
+          });
+        }
+        groupSpent[row.group] = (groupSpent[row.group] || 0) + rowSum;
+        groupLimit[row.group] = (groupLimit[row.group] || 0) + lim;
+        totalSpent += rowSum;
+        totalLimit += lim;
+      });
+
+      const totalIncome = state.incomes.filter(i => i.type === 'Приход').reduce((s, i) => s + getMonthlyEq(i), 0);
+      const totalCredits = state.incomes.filter(i => i.type === 'Кредит').reduce((s, i) => s + getMonthlyEq(i), 0);
+      const totalSavings = state.sinkingFunds.reduce((s, f) => s + (Number(f.monthly) || 0), 0);
+      const freeLimit = Math.max(0, totalIncome - totalCredits - totalSavings - totalLimit);
+
+      return {
+        groupSpent,
+        groupLimit,
+        dailyTotals,
+        totalSpent,
+        totalLimit,
+        totalIncome,
+        totalCredits,
+        totalSavings,
+        freeLimit
+      };
+    }
+
+    // SVG ARC HELPERS (ТОЧНО ОД startAngle ДО endAngle)
+    function polarToCartesian(cx, cy, r, angleDeg) {
+      const rad = (angleDeg * Math.PI) / 180;
+      return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+    }
+    function describeArc(cx, cy, r, startAngle, endAngle) {
+      const clampedEnd = (endAngle - startAngle >= 360) ? startAngle + 359.99 : endAngle;
+      const start = polarToCartesian(cx, cy, r, startAngle);
+      const end = polarToCartesian(cx, cy, r, clampedEnd);
+      const largeArc = (clampedEnd - startAngle) > 180 ? 1 : 0;
+      return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
+    }
+
+    // =========================================================================
+    // 3. ТЕМА, ВАЛУТА, ТАБОВИ
+    // =========================================================================
+    function applyTheme() {
+      const dark = state.theme === 'dark';
+      document.documentElement.classList.toggle('dark', dark);
+      document.getElementById('themeToggleBtn').textContent = dark ? '☀️ Светол мод' : '🌙 Темен мод';
+    }
+    function toggleTheme() { state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyTheme(); saveState(); renderAll(); }
+    function setCurrency(c) { state.currency = c; saveState(); renderAll(); }
+    function switchTab(t) { state.activeTab = t; saveState(); renderAll(); }
+    function changeActiveMonth(m) { state.activeMonth = m; saveState(); renderAll(); }
+    function updateBurnDay(v) { state.burnDay = Math.max(1, Math.min(31, Number(v) || 1)); saveState(); renderMatrixTab(); }
+    function clearDayFilter() { state.selectedDayFilter = null; renderMatrixTab(); }
+
+    function renderHeaderControls() {
+      document.getElementById('headerActiveMonth').textContent = state.activeMonth === 'December2026' ? 'Декември 2026' : state.activeMonth;
+      document.getElementById('globalMonthSelect').innerHTML = MONTH_OPTIONS.map(m => `<option value="${m}" ${m === state.activeMonth ? 'selected' : ''}>Декември 2026</option>`).join('');
+      document.getElementById('btnMKD').className = state.currency === 'MKD' ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white' : 'px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300';
+      document.getElementById('btnEUR').className = state.currency === 'EUR' ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white' : 'px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300';
+
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.className = b.dataset.tab === state.activeTab
+          ? 'tab-btn whitespace-nowrap px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm'
+          : 'tab-btn whitespace-nowrap px-3 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+      });
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${state.activeTab}`));
+    }
+
+    // =========================================================================
+    // 4. ТАБ 1: ПИТА ПРЕГЛЕД (СО ПРЕЦИЗЕН ЦРВЕН НАДВОРЕШЕН ПРСТЕН)
+    // =========================================================================
+    function togglePieFilter(key, checked) {
+      state.pieFilters[key] = !!checked;
+      saveState();
+      renderPieTab();
+    }
+
+    function renderPieTab() {
+      const m = computeMonthMetrics();
+      document.getElementById('fltSavings').checked = !!state.pieFilters.savings;
+      document.getElementById('fltCredits').checked = !!state.pieFilters.credits;
+      document.getElementById('fltFree').checked = !!state.pieFilters.free;
+
+      // Приливи лево
+      const activeIncs = state.incomes.filter(i => i.status === 'Активно');
+      document.getElementById('pieIncBadge').textContent = `${activeIncs.length} акт.`;
+      document.getElementById('pieTotalIncomeLeft').textContent = fmt(m.totalIncome);
+      document.getElementById('pieIncomeList').innerHTML = state.incomes.map(i => `
+        <div class="p-2.5 rounded-xl ${i.status === 'Активно' ? '' : 'opacity-50'}">
+          <div class="flex items-center justify-between gap-2">
+            <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+              <input type="checkbox" ${i.status === 'Активно' ? 'checked' : ''} onchange="toggleIncomeStatus(${i.id})" class="w-4 h-4 accent-indigo-600 rounded" />
+              <span class="text-xs font-bold truncate">${i.name}</span>
+            </label>
+            <span class="text-[10px] text-slate-400">${i.freq}</span>
+          </div>
+          <div class="mt-0.5 text-xs font-bold text-right text-indigo-600 dark:text-indigo-400 tabular-nums">${fmt(getMonthlyEq(i))}/мес</div>
+        </div>
+      `).join('');
+
+      // Подготовка на сектори за Питата и Легендата
+      const slices = UNIQUE_GROUPS.map(g => ({
+        id: g,
+        name: g,
+        color: GROUP_COLORS[g] || '#64748b',
+        limit: m.groupLimit[g] || 0,
+        spent: m.groupSpent[g] || 0
+      }));
+
+      if (state.pieFilters.savings) {
+        slices.push({ id: 'savings', name: 'Заштеди', color: GROUP_COLORS['Заштеди'], limit: m.totalSavings, spent: m.totalSavings });
+      }
+      if (state.pieFilters.credits) {
+        // СЕКОГАШ видливо во легендата кога е вклучено, дури и при 0 ден.
+        slices.push({ id: 'credits', name: 'Кредити', color: GROUP_COLORS['Кредити'], limit: m.totalCredits, spent: m.totalCredits });
+      }
+      if (state.pieFilters.free && m.freeLimit > 0) {
+        slices.push({ id: 'free', name: 'Слободен лимит', color: GROUP_COLORS['Слободен лимит'], limit: m.freeLimit, spent: 0, isFree: true });
+      }
+
+      const sliceWeight = s => Math.max(s.limit, s.spent, 0);
+      const totalWeight = slices.reduce((sum, s) => sum + sliceWeight(s), 0) || 1;
+
+      document.getElementById('donutCenterIncome').textContent = fmt(m.totalIncome);
+      document.getElementById('donutCenterSpent').textContent = fmt(m.totalSpent);
+      document.getElementById('donutCenterRem').textContent = fmt(Math.max(0, m.totalIncome - m.totalSpent));
+
+      const balanceDiff = m.totalIncome - m.totalSpent;
+      const balBadge = document.getElementById('pieBalanceBadge');
+      balBadge.textContent = balanceDiff >= 0 ? `Салдо: +${fmt(balanceDiff)}` : `Дефицит: ${fmt(balanceDiff)}`;
+      balBadge.className = balanceDiff >= 0
+        ? 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200'
+        : 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200';
+
+      // ЦРТАЊЕ НА SVG DONUT ПИТА ВО ЕДЕН СЕКВЕНЦИЈАЛЕН ЦИКЛУС ОД -90°
+      const cx = 180, cy = 180, r = 126, strokeWidth = 42;
+      const rOuter = r + strokeWidth / 2 + 7; // Надворешен црвен прстен
+      const bgCircleColor = state.theme === 'dark' ? '#1e293b' : '#f1f5f9';
+      const sepColor = state.theme === 'dark' ? '#0f172a' : '#ffffff';
+
+      let svgHtml = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${bgCircleColor}" stroke-width="${strokeWidth}" />`;
+      let currentAngle = -90;
+      const sepAngles = [];
+
+      slices.forEach(s => {
+        const w = sliceWeight(s);
+        if (w <= 0) return;
+
+        const sliceDeg = (w / totalWeight) * 360;
+        const startAngle = currentAngle;
+        const endAngle = currentAngle + sliceDeg;
+        sepAngles.push(startAngle);
+
+        const isOver = !s.isFree && s.spent > s.limit;
+        const fillRatio = s.limit > 0 ? Math.min(1, s.spent / s.limit) : (s.spent > 0 ? 1 : 0);
+        const fillEndAngle = startAngle + sliceDeg * fillRatio;
+
+        const baseAttrs = `data-name="${s.name}" data-color="${s.color}" data-lim="${s.limit}" data-sp="${s.spent}" data-pct="${((w / totalWeight) * 100).toFixed(1)}" onmousemove="showPieTooltip(event, this)" onmouseleave="hidePieTooltip()"`;
+
+        // Основен блед лак (лимит)
+        svgHtml += `<path d="${describeArc(cx, cy, r, startAngle, endAngle)}" fill="none" stroke="${s.color}" stroke-opacity="${s.isFree ? '0.45' : '0.26'}" stroke-width="${strokeWidth}" stroke-linecap="butt" class="donut-path cursor-pointer" ${baseAttrs} />`;
+
+        // Полна боја (потрошено)
+        if (fillRatio > 0 && !s.isFree) {
+          svgHtml += `<path d="${describeArc(cx, cy, r, startAngle, fillEndAngle)}" fill="none" stroke="${s.color}" stroke-width="${strokeWidth}" stroke-linecap="butt" class="donut-path cursor-pointer" ${baseAttrs} />`;
+        }
+
+        // ДЕБЕЛ ЦРВЕН НАДВОРЕШЕН ПРСТЕН ЗА ПРЕЧЕКОРУВАЊЕ ТОЧНО НАД startAngle НА КАТЕГОРИЈАТА
+        if (isOver) {
+          const overRatio = s.limit === 0 ? 1 : Math.min(1, (s.spent - s.limit) / s.spent);
+          const overEndAngle = startAngle + sliceDeg * overRatio;
+          svgHtml += `<path d="${describeArc(cx, cy, rOuter, startAngle, overEndAngle)}" fill="none" stroke="#ef4444" stroke-width="8" stroke-linecap="butt" class="cursor-pointer" ${baseAttrs} />`;
+        }
+
+        currentAngle = endAngle;
+      });
+
+      // Тенки разделители меѓу секторите
+      sepAngles.forEach(ang => {
+        const p1 = polarToCartesian(cx, cy, r - strokeWidth / 2 - 1, ang);
+        const p2 = polarToCartesian(cx, cy, r + strokeWidth / 2 + 1, ang);
+        svgHtml += `<line x1="${p1.x.toFixed(2)}" y1="${p1.y.toFixed(2)}" x2="${p2.x.toFixed(2)}" y2="${p2.y.toFixed(2)}" stroke="${sepColor}" stroke-width="2.5" pointer-events="none" />`;
+      });
+
+      document.getElementById('donutSvg').innerHTML = svgHtml;
+
+      // Легенда десно
+      document.getElementById('pieSectorList').innerHTML = slices.map(s => {
+        const isOver = !s.isFree && s.spent > s.limit;
+        const pct = s.limit > 0 ? (s.spent / s.limit) * 100 : (s.spent > 0 ? 100 : 0);
+        const badgeCls = isOver
+          ? 'bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800'
+          : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+        const badgeTxt = s.limit === 0 && s.spent > 0 ? 'Без лимит' : `${pct.toFixed(0)}%`;
+
+        return `<div class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="flex items-center gap-2 font-bold">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${s.color}"></span>
+              ${s.name}
+            </span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded border ${badgeCls}">${badgeTxt}</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:${s.color}26">
+            <div class="h-full rounded-full" style="width:${Math.min(100, s.isFree ? 100 : pct)}%; background:${isOver ? '#ef4444' : s.color}"></div>
+          </div>
+          <div class="flex justify-between text-[11px] text-slate-500 tabular-nums">
+            <span>${fmt(s.spent)} / ${fmt(s.limit)}</span>
+            ${isOver ? `<span class="text-rose-600 dark:text-rose-400 font-bold">+${fmt(s.spent - s.limit)}</span>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function showPieTooltip(e, el) {
+      const lim = Number(el.dataset.lim) || 0;
+      const sp = Number(el.dataset.sp) || 0;
+      document.getElementById('ttDot').style.background = el.dataset.color;
+      document.getElementById('ttName').textContent = el.dataset.name;
+      document.getElementById('ttLim').textContent = fmt(lim);
+      document.getElementById('ttSp').textContent = fmt(sp);
+      document.getElementById('ttPct').textContent = `${el.dataset.pct}%`;
+
+      const overEl = document.getElementById('ttOverRow');
+      if (sp > lim) {
+        overEl.classList.remove('hidden');
+        overEl.textContent = lim === 0 ? 'Без поставен лимит' : `Пречекорено за: +${fmt(sp - lim)}`;
+      } else {
+        overEl.classList.add('hidden');
+      }
+
+      const tt = document.getElementById('donutTooltip');
+      tt.classList.remove('hidden');
+      tt.style.left = `${Math.min(window.innerWidth - 220, e.clientX + 14)}px`;
+      tt.style.top = `${Math.min(window.innerHeight - 130, e.clientY + 14)}px`;
+    }
+    function hidePieTooltip() {
+      document.getElementById('donutTooltip').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 5. ТАБ 2: ВНЕС & МЕСЕЧНА МАТРИЦА (01.09–31.09, 49 АТРИБУТИ)
+    // =========================================================================
+    function updateMatrixCell(rowIdx, dayKey, value) {
+      const num = Math.max(0, Number(value) || 0);
+      if (!state.matrix[rowIdx].days) state.matrix[rowIdx].days = {};
+      if (num > 0) state.matrix[rowIdx].days[dayKey] = num;
+      else delete state.matrix[rowIdx].days[dayKey];
+      saveState();
+      renderAll();
+      toast(`Зачувано: ${state.matrix[rowIdx].item} (${dayKey}) = ${fmt(num)}`);
+    }
+
+    function updateMatrixLimit(rowIdx, value) {
+      state.matrix[rowIdx].limit = Math.max(0, Number(value) || 0);
+      saveState();
+      renderAll();
+      toast(`Ажуриран лимит: ${state.matrix[rowIdx].item} = ${fmt(state.matrix[rowIdx].limit)}`);
+    }
+
+    function renderMatrixTab() {
+      const m = computeMonthMetrics();
+      const gSel = document.getElementById('matrixGroupFilter');
+      if (gSel.options.length <= 1) {
+        UNIQUE_GROUPS.forEach(g => {
+          const opt = document.createElement('option');
+          opt.value = g; opt.textContent = g;
+          gSel.appendChild(opt);
+        });
+      }
+      const selectedGroup = gSel.value || 'ALL';
+
+      // KPI пресметки
+      const day = Math.max(1, Math.min(31, Number(state.burnDay) || 30));
+      const timePct = (day / 31) * 100;
+      const spentPct = m.totalLimit > 0 ? (m.totalSpent / m.totalLimit) * 100 : 0;
+      const rem = m.totalLimit - m.totalSpent;
+      const remDays = Math.max(1, 31 - day);
+      const safeDaily = Math.max(0, rem / remDays);
+
+      document.getElementById('burnDayInput').value = day;
+      document.getElementById('burnTimePct').textContent = `${timePct.toFixed(1)}%`;
+      document.getElementById('burnSpentPct').textContent = `${spentPct.toFixed(1)}%`;
+      document.getElementById('burnSpentBar').style.width = `${Math.min(100, spentPct)}%`;
+      document.getElementById('burnTimeMarker').style.left = `${Math.min(100, timePct)}%`;
+
+      const pill = document.getElementById('burnStatusPill');
+      if (spentPct > timePct + 10) {
+        pill.textContent = 'Над темпо';
+        pill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700';
+        document.getElementById('burnSpentBar').className = 'h-full bg-rose-600 rounded-full transition-all';
+      } else {
+        pill.textContent = 'Во рамки';
+        pill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+        document.getElementById('burnSpentBar').className = 'h-full bg-emerald-500 rounded-full transition-all';
+      }
+
+      document.getElementById('safeDailyLimit').textContent = fmt(safeDaily);
+      document.getElementById('remainingDaysLbl').textContent = remDays;
+      document.getElementById('matrixTotalSpentKpi').textContent = fmt(m.totalSpent);
+      document.getElementById('matrixTotalLimitKpi').textContent = fmt(m.totalLimit);
+      document.getElementById('matrixTotalRemKpi').textContent = fmt(rem);
+      document.getElementById('matrixTotalRemKpi').className = `text-xl font-extrabold mt-1 tabular-nums ${rem < 0 ? 'text-rose-600' : 'text-slate-900 dark:text-white'}`;
+
+      const clrBtn = document.getElementById('clearDayFilterBtn');
+      if (state.selectedDayFilter) {
+        clrBtn.classList.remove('hidden');
+        document.getElementById('matrixSelectedDayInfo').textContent = `Филтер: ${state.selectedDayFilter} (${fmt(m.dailyTotals[state.selectedDayFilter] || 0)})`;
+      } else {
+        clrBtn.classList.add('hidden');
+        document.getElementById('matrixSelectedDayInfo').textContent = 'Кликни на ден од графиконот';
+      }
+
+      // ГРАДЕЊЕ НА НЕПРОЅИРНАТА МАТРИЦА
+      const daysToShow = state.selectedDayFilter ? [state.selectedDayFilter] : DAY_KEYS;
+      let html = `<thead>
+        <tr class="hdr-row text-[11px] font-bold uppercase text-slate-600 dark:text-slate-300">
+          <th class="sticky-col-g py-2 px-2.5 text-left">Група</th>
+          <th class="sticky-col-i py-2 px-2.5 text-left">Атрибут / Ставка</th>
+          ${daysToShow.map(d => `<th class="py-2 px-1.5 text-center min-w-[68px]">${d}</th>`).join('')}
+          <th class="sticky-col-tot py-2 px-2 text-right">Тотал</th>
+          <th class="sticky-col-lim py-2 px-2 text-right">План / Лимит</th>
+          <th class="sticky-col-rem py-2 px-2 text-right">Остаток</th>
+        </tr>
+        <tr class="total-row text-[11px] font-extrabold text-indigo-900 dark:text-indigo-200 tabular-nums">
+          <th class="sticky-col-g py-2 px-2.5 text-left">ДНЕВЕН ТОТАЛ</th>
+          <th class="sticky-col-i py-2 px-2.5 text-left">Збир по денови</th>
+          ${daysToShow.map(d => `<td class="py-2 px-1.5 text-right">${m.dailyTotals[d] > 0 ? Math.round(m.dailyTotals[d]).toLocaleString('de-DE') : '-'}</td>`).join('')}
+          <td class="sticky-col-tot py-2 px-2 text-right">${Math.round(m.totalSpent).toLocaleString('de-DE')}</td>
+          <td class="sticky-col-lim py-2 px-2 text-right">${Math.round(m.totalLimit).toLocaleString('de-DE')}</td>
+          <td class="sticky-col-rem py-2 px-2 text-right ${rem < 0 ? 'text-rose-600 dark:text-rose-400' : ''}">${Math.round(rem).toLocaleString('de-DE')}</td>
+        </tr>
+      </thead><tbody>`;
+
+      state.matrix.forEach((row, idx) => {
+        if (selectedGroup !== 'ALL' && row.group !== selectedGroup) return;
+        const gColor = GROUP_COLORS[row.group] || '#64748b';
+        let rowTot = 0;
+        if (row.days) Object.values(row.days).forEach(v => { rowTot += Number(v) || 0; });
+        const rowLim = Number(row.limit) || 0;
+        const rowRem = rowLim - rowTot;
+
+        html += `<tr>
+          <td class="sticky-col-g py-1.5 px-2.5 font-semibold text-[11px] whitespace-nowrap overflow-hidden text-ellipsis">
+            <span class="inline-block w-2 h-2 rounded-full mr-1.5" style="background:${gColor}"></span>${row.group}
+          </td>
+          <td class="sticky-col-i py-1.5 px-2.5 font-medium text-[11px] whitespace-nowrap overflow-hidden text-ellipsis">${row.item}</td>
+          ${daysToShow.map(d => {
+            const val = (row.days && row.days[d]) ? Number(row.days[d]) : '';
+            return `<td class="p-0.5 text-right">
+              <input type="number" min="0" value="${val}" placeholder="-" onchange="updateMatrixCell(${idx}, '${d}', this.value)"
+                class="inline-num w-full min-w-[62px] text-right px-1.5 py-1 text-[11px] rounded bg-transparent hover:bg-indigo-50 dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-900 focus:ring-1 focus:ring-indigo-500 focus:outline-none tabular-nums ${val ? 'font-bold text-slate-900 dark:text-white' : 'text-slate-300'}" />
+            </td>`;
+          }).join('')}
+          <td class="sticky-col-tot py-1.5 px-2 text-right font-bold tabular-nums">${rowTot > 0 ? Math.round(rowTot).toLocaleString('de-DE') : '-'}</td>
+          <td class="sticky-col-lim p-0.5 text-right">
+            <input type="number" min="0" step="100" value="${rowLim}" onchange="updateMatrixLimit(${idx}, this.value)"
+              class="inline-num w-full text-right px-1.5 py-1 text-[11px] font-semibold rounded bg-slate-50 dark:bg-slate-800 focus:ring-1 focus:ring-indigo-500 focus:outline-none tabular-nums" />
+          </td>
+          <td class="sticky-col-rem py-1.5 px-2 text-right font-bold tabular-nums ${rowRem < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}">${Math.round(rowRem).toLocaleString('de-DE')}</td>
+        </tr>`;
+      });
+
+      html += `</tbody>`;
+      document.getElementById('matrixTable').innerHTML = html;
+
+      // КЛИКАБИЛЕН ДНЕВЕН CHART.JS ГРАФИКОН
+      if (state.activeTab === 'matrix') {
+        const ctx = document.getElementById('dailyBarChart').getContext('2d');
+        if (charts.dailyBar) charts.dailyBar.destroy();
+        const factor = state.currency === 'EUR' ? 1 / EUR_RATE : 1;
+        charts.dailyBar = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: DAY_KEYS,
+            datasets: [{
+              label: state.currency === 'EUR' ? 'Дневен трошок (€)' : 'Дневен трошок (МКД)',
+              data: DAY_KEYS.map(d => +(m.dailyTotals[d] * factor).toFixed(0)),
+              backgroundColor: DAY_KEYS.map(d => d === state.selectedDayFilter ? '#ef4444' : '#4f46e5'),
+              borderRadius: 4
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            onClick: (_, elements) => {
+              if (elements && elements.length > 0) {
+                const clickedDay = DAY_KEYS[elements[0].index];
+                state.selectedDayFilter = state.selectedDayFilter === clickedDay ? null : clickedDay;
+                renderMatrixTab();
+              }
+            },
+            plugins: { legend: { display: false } }
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // 6. ТАБ 3: АНАЛИЗА 2026 & HEATMAP (12 МЕСЕЦИ)
+    // =========================================================================
+    function renderAnalysisTab() {
+      const m = computeMonthMetrics();
+      const liveData = cloneObj(HEATMAP_2026_DATA);
+      UNIQUE_GROUPS.forEach(g => { liveData[g][11] = m.groupSpent[g] || 0; });
+
+      const monthTotals = Array(12).fill(0);
+      UNIQUE_GROUPS.forEach(g => {
+        for (let i = 0; i < 12; i++) monthTotals[i] += liveData[g][i];
+      });
+      const grandTotal = monthTotals.reduce((a, b) => a + b, 0);
+      const maxVal = Math.max(...monthTotals);
+      const maxIdx = monthTotals.indexOf(maxVal);
+
+      document.getElementById('kpi26Total').textContent = fmt(grandTotal);
+      document.getElementById('kpi26Avg').textContent = fmt(grandTotal / 12);
+      document.getElementById('kpiDec26').textContent = fmt(monthTotals[11]);
+      document.getElementById('kpiMaxMonth26').textContent = MONTHS_SHORT[maxIdx];
+      document.getElementById('kpiMaxMonth26Val').textContent = fmt(maxVal);
+
+      let h = `<thead><tr class="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold">
+        <th class="py-2.5 px-3 text-left">Група</th>
+        ${MONTHS_SHORT.map(ms => `<th class="py-2.5 px-1.5">${ms}</th>`).join('')}
+        <th class="py-2.5 px-2 text-right">Просек</th>
+      </tr></thead><tbody class="divide-y divide-slate-100 dark:divide-slate-800">`;
+
+      UNIQUE_GROUPS.forEach(g => {
+        const arr = liveData[g];
+        const sum = arr.reduce((a, b) => a + b, 0);
+        const avg = sum / 12;
+        h += `<tr><td class="py-2 px-3 text-left font-semibold whitespace-nowrap"><span class="inline-block w-2 h-2 rounded-full mr-1.5" style="background:${GROUP_COLORS[g]}"></span>${g}</td>`;
+        arr.forEach(v => {
+          const r = avg > 0 ? v / avg : 0;
+          const cls = v === 0
+            ? 'bg-emerald-50/70 dark:bg-emerald-950/30 text-slate-400'
+            : r < 0.8 ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200'
+            : r <= 1.2 ? 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+            : r <= 1.6 ? 'bg-amber-100 dark:bg-amber-900/50 text-amber-900 dark:text-amber-200'
+            : 'bg-rose-200 dark:bg-rose-900/70 text-rose-900 dark:text-rose-100 font-bold';
+          h += `<td class="py-2 px-1 border border-white dark:border-slate-900 rounded ${cls} tabular-nums">${v > 0 ? (state.currency === 'EUR' ? Math.round(v / EUR_RATE) : Math.round(v / 1000) + 'k') : '-'}</td>`;
+        });
+        h += `<td class="py-2 px-2 text-right font-bold tabular-nums">${fmt(avg)}</td></tr>`;
+      });
+
+      h += `</tbody><tfoot class="bg-indigo-50 dark:bg-indigo-950/50 font-extrabold border-t-2 border-indigo-200 dark:border-indigo-800">
+        <tr><td class="py-2.5 px-3 text-left">ВКУПНО</td>
+        ${monthTotals.map(t => `<td class="py-2.5 px-1 tabular-nums">${state.currency === 'EUR' ? Math.round(t / EUR_RATE) : Math.round(t / 1000) + 'k'}</td>`).join('')}
+        <td class="py-2.5 px-2 text-right tabular-nums">${fmt(grandTotal / 12)}</td></tr>
+      </tfoot>`;
+
+      document.getElementById('heatmapTable').innerHTML = h;
+
+      if (state.activeTab === 'analysis') {
+        const ctx = document.getElementById('trend2026Chart').getContext('2d');
+        if (charts.trend26) charts.trend26.destroy();
+        const factor = state.currency === 'EUR' ? 1 / EUR_RATE : 1;
+        charts.trend26 = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: MONTHS_SHORT,
+            datasets: [{
+              label: state.currency === 'EUR' ? 'Расходи (€)' : 'Расходи (МКД)',
+              data: monthTotals.map(t => +(t * factor).toFixed(0)),
+              borderColor: '#4f46e5',
+              backgroundColor: 'rgba(79,70,229,0.12)',
+              fill: true,
+              tension: 0.3
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+      }
+    }
+
+    // =========================================================================
+    // 7. ТАБ 4: ПРИХОДИ И КРЕДИТИ (Буџет_и_Анализа)
+    // =========================================================================
+    function toggleIncomeStatus(id) {
+      const row = state.incomes.find(i => i.id === id);
+      if (row) {
+        row.status = row.status === 'Активно' ? 'Неактивно' : 'Активно';
+        saveState();
+        renderAll();
+      }
+    }
+    function updateIncomeAmount(id, val) {
+      const row = state.incomes.find(i => i.id === id);
+      if (row) {
+        row.amount = Math.max(0, Number(val) || 0);
+        saveState();
+        renderAll();
+      }
+    }
+    function deleteIncomeRow(id) {
+      state.incomes = state.incomes.filter(i => i.id !== id);
+      saveState();
+      renderAll();
+    }
+    function addIncomeRow(e) {
+      e.preventDefault();
+      state.incomes.push({
+        id: Date.now(),
+        type: document.getElementById('newIncType').value,
+        name: document.getElementById('newIncName').value.trim(),
+        amount: Math.max(0, Number(document.getElementById('newIncAmt').value) || 0),
+        freq: document.getElementById('newIncFreq').value,
+        status: 'Активно'
+      });
+      document.getElementById('newIncName').value = '';
+      document.getElementById('newIncAmt').value = '';
+      saveState();
+      renderAll();
+      toast('Додадена нова ставка во Буџет_и_Анализа.');
+    }
+
+    function renderIncomeTab() {
+      const m = computeMonthMetrics();
+      document.getElementById('incKpiMon').textContent = fmt(m.totalIncome);
+      document.getElementById('incKpiAnn').textContent = `Годишно: ${fmt(m.totalIncome * 12)}`;
+      document.getElementById('loanKpiMon').textContent = fmt(m.totalCredits);
+      document.getElementById('loanKpiAnn').textContent = `Годишно: ${fmt(m.totalCredits * 12)}`;
+      document.getElementById('netAfterLoansMon').textContent = fmt(m.totalIncome - m.totalCredits);
+      document.getElementById('netAfterLoansAnn').textContent = `Годишно: ${fmt((m.totalIncome - m.totalCredits) * 12)}`;
+
+      document.getElementById('incManagerBody').innerHTML = state.incomes.map(i => `
+        <tr class="${i.status === 'Активно' ? '' : 'opacity-50'}">
+          <td class="py-2.5 px-4 font-bold ${i.type === 'Кредит' ? 'text-orange-600' : 'text-emerald-600'}">${i.type}</td>
+          <td class="py-2.5 px-4 font-semibold">${i.name}</td>
+          <td class="py-2.5 px-3 text-slate-500">${i.freq}</td>
+          <td class="py-2 px-3 text-right">
+            <input type="number" value="${i.amount}" onchange="updateIncomeAmount(${i.id}, this.value)" class="inline-num w-28 text-right border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 rounded-lg px-2 py-1 font-bold tabular-nums" />
+          </td>
+          <td class="py-2.5 px-3 text-right font-bold tabular-nums text-indigo-600 dark:text-indigo-400">${fmt(getMonthlyEq(i))}</td>
+          <td class="py-2.5 px-3 text-center">
+            <button onclick="toggleIncomeStatus(${i.id})" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${i.status === 'Активно' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'}">${i.status}</button>
+          </td>
+          <td class="py-2.5 px-3 text-center">
+            <button onclick="deleteIncomeRow(${i.id})" class="text-rose-500 hover:underline font-bold">✕</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 8. ТАБ 5: AI ПРАШАЛНИК 2027
+    // =========================================================================
+    function renderAiTab() {
+      document.getElementById('aiQuestionsList').innerHTML = state.aiQuestions.map((q, idx) => `
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center gap-3">
+          <label class="flex items-center gap-2.5 cursor-pointer flex-1">
+            <input type="checkbox" ${q.checked ? 'checked' : ''} onchange="state.aiQuestions[${idx}].checked=this.checked;saveState();calculateAiPlan();" class="w-4 h-4 accent-indigo-600 rounded" />
+            <span class="text-xs font-bold">${q.label}</span>
+          </label>
+          <div class="flex items-center gap-2">
+            <input type="number" step="1000" value="${q.amount}" oninput="state.aiQuestions[${idx}].amount=Math.max(0,+this.value||0);saveState();" class="w-28 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-bold text-right tabular-nums" />
+            <select onchange="state.aiQuestions[${idx}].freq=this.value;saveState();" class="rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2 py-1 text-xs">
+              <option value="Годишно" ${q.freq === 'Годишно' ? 'selected' : ''}>Годишно</option>
+              <option value="Квартално" ${q.freq === 'Квартално' ? 'selected' : ''}>Квартално</option>
+              <option value="Месечно" ${q.freq === 'Месечно' ? 'selected' : ''}>Месечно</option>
+            </select>
+          </div>
+        </div>
+      `).join('');
+      calculateAiPlan();
+    }
+
+    function calculateAiPlan() {
+      const items = state.aiQuestions.filter(q => q.checked).map(q => {
+        const div = q.freq === 'Годишно' ? 12 : q.freq === 'Квартално' ? 3 : 1;
+        return { label: q.label, monthly: Math.round((Number(q.amount) || 0) / div) };
+      });
+      const totalM = items.reduce((s, x) => s + x.monthly, 0);
+      document.getElementById('aiResultMonthly').textContent = `${fmt(totalM)}/мес`;
+      document.getElementById('aiResultAnnual').textContent = fmt(totalM * 12);
+
+      if (state.activeTab === 'ai') {
+        const ctx = document.getElementById('aiPlanChart').getContext('2d');
+        if (charts.aiPlan) charts.aiPlan.destroy();
+        const factor = state.currency === 'EUR' ? 1 / EUR_RATE : 1;
+        charts.aiPlan = new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels: items.map(i => i.label.split(' ')[0]),
+            datasets: [{ data: items.map(i => +(i.monthly * factor).toFixed(0)), backgroundColor: ['#0ea5e9', '#e11d48', '#f59e0b', '#10b981', '#8b5cf6'] }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+      }
+    }
+
+    function applyAiToBuckets() {
+      state.aiQuestions.forEach(q => {
+        if (!q.checked) return;
+        const div = q.freq === 'Годишно' ? 12 : q.freq === 'Квартално' ? 3 : 1;
+        const mVal = Math.round((Number(q.amount) || 0) / div);
+        const f = state.sinkingFunds.find(sf => sf.id === q.fundId);
+        if (f) {
+          f.monthly = mVal;
+          f.goal = mVal * 12;
+        }
+      });
+      saveState();
+      renderAll();
+      toast('Пресметаните износи се применети во Bucket System (Таб 6)!');
+    }
+
+    // =========================================================================
+    // 9. ТАБ 6: ЗАШТЕДИ & BUCKET SYSTEM
+    // =========================================================================
+    function updateSinkingFund(id, field, val) {
+      const f = state.sinkingFunds.find(x => x.id === id);
+      if (f) {
+        f[field] = Math.max(0, Number(val) || 0);
+        saveState();
+        renderSavingsTab();
+        renderPieTab();
+      }
+    }
+
+    function setInflowSim(amt, label) {
+      document.getElementById('inflowSimAmount').value = amt;
+      renderInflowSim();
+      toast(`Симулиран прилив: ${label} (${fmt(amt)})`);
+    }
+
+    function renderInflowSim() {
+      const amt = Math.max(0, Number(document.getElementById('inflowSimAmount').value) || 0);
+      const rows = [
+        ['50% → Wealth Bucket (Инвестиции)', amt * 0.5, 'text-emerald-600'],
+        ['30% → Акумулатор (Одмори & Авто)', amt * 0.3, 'text-amber-600'],
+        ['20% → Оперативна / Резерва', amt * 0.2, 'text-blue-600']
+      ];
+      document.getElementById('inflowSimResult').innerHTML = rows.map(([l, v, c]) => `
+        <div class="flex justify-between font-semibold"><span>${l}</span><span class="font-bold tabular-nums ${c}">${fmt(v)}</span></div>
+      `).join('');
+    }
+
+    function renderCompoundChart() {
+      const pmt = Math.max(0, Number(document.getElementById('ciMonthly').value) || 0);
+      const rate = Math.max(0, Number(document.getElementById('ciRate').value) || 0);
+      const fv = (y) => { const n = y * 12, i = rate / 100 / 12; return i === 0 ? pmt * n : pmt * ((Math.pow(1 + i, n) - 1) / i); };
+
+      document.getElementById('ciCards').innerHTML = [1, 3, 5, 10].map(y => `
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+          <div class="text-[10px] font-bold uppercase text-slate-400">За ${y} год.</div>
+          <div class="text-sm font-extrabold text-indigo-600 dark:text-indigo-400 mt-0.5 tabular-nums">${fmt(fv(y))}</div>
+        </div>
+      `).join('');
+
+      if (state.activeTab === 'savings') {
+        const ctx = document.getElementById('compoundChart').getContext('2d');
+        if (charts.compound) charts.compound.destroy();
+        const factor = state.currency === 'EUR' ? 1 / EUR_RATE : 1;
+        charts.compound = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: Array.from({ length: 11 }, (_, i) => `${i}г`),
+            datasets: [
+              { label: 'Со сложена камата', data: Array.from({ length: 11 }, (_, i) => +(fv(i) * factor).toFixed(0)), borderColor: '#4f46e5', backgroundColor: 'rgba(79,70,229,0.1)', fill: true },
+              { label: 'Само влогови', data: Array.from({ length: 11 }, (_, i) => +(pmt * 12 * i * factor).toFixed(0)), borderColor: '#94a3b8', borderDash: [4, 4] }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false }
+        });
+      }
+    }
+
+    function renderSavingsTab() {
+      const m = computeMonthMetrics();
+      document.getElementById('bucketFlowTotal').textContent = fmt(m.totalIncome);
+
+      document.getElementById('sinkingFundsGrid').innerHTML = state.sinkingFunds.map(f => {
+        const pct = f.goal > 0 ? Math.min(100, (f.saved / f.goal) * 100) : 0;
+        return `<div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 space-y-2">
+          <div class="flex items-center gap-2 text-xs font-extrabold"><span class="w-2.5 h-2.5 rounded-full" style="background:${f.color}"></span>${f.name}</div>
+          <div class="grid grid-cols-2 gap-2 text-[11px]">
+            <label class="text-slate-500">Месечно<input type="number" step="500" value="${f.monthly}" onchange="updateSinkingFund('${f.id}','monthly',this.value)" class="w-full mt-0.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2 py-1 font-bold text-slate-900 dark:text-white tabular-nums" /></label>
+            <label class="text-slate-500">Салдо<input type="number" step="500" value="${f.saved}" onchange="updateSinkingFund('${f.id}','saved',this.value)" class="w-full mt-0.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2 py-1 font-bold text-slate-900 dark:text-white tabular-nums" /></label>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%; background:${f.color}"></div></div>
+          <div class="text-[10px] text-slate-500 flex justify-between tabular-nums"><span>Цел: ${fmt(f.goal)}</span><span>${pct.toFixed(0)}%</span></div>
+        </div>`;
+      }).join('');
+
+      renderInflowSim();
+      renderCompoundChart();
+    }
+
+    // =========================================================================
+    // 10. ТАБ 7: ГЛОБАЛНИ ТРАНСАКЦИИ
+    // =========================================================================
+    function getFlatAtomicEntries() {
+      const list = [];
+      state.matrix.forEach(row => {
+        if (!row.days) return;
+        Object.entries(row.days).forEach(([day, amount]) => {
+          const num = Number(amount) || 0;
+          if (num > 0) list.push({ day, group: row.group, item: row.item, amount: num });
+        });
+      });
+      list.sort((a, b) => a.day.localeCompare(b.day));
+      return list;
+    }
+
+    function renderTransactionsTab() {
+      const gSel = document.getElementById('txGroupFilter');
+      if (gSel.options.length <= 1) {
+        UNIQUE_GROUPS.forEach(g => {
+          const opt = document.createElement('option');
+          opt.value = g; opt.textContent = g;
+          gSel.appendChild(opt);
+        });
+      }
+      const q = (document.getElementById('txSearch').value || '').toLowerCase();
+      const fg = gSel.value || 'ALL';
+
+      const rows = getFlatAtomicEntries().filter(r => {
+        if (fg !== 'ALL' && r.group !== fg) return false;
+        if (q && !r.item.toLowerCase().includes(q) && !r.group.toLowerCase().includes(q) && !r.day.includes(q)) return false;
+        return true;
+      });
+      const sum = rows.reduce((s, r) => s + r.amount, 0);
+
+      document.getElementById('txTableBody').innerHTML = rows.length
+        ? rows.map(r => `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+            <td class="py-2 px-4 font-mono font-bold text-indigo-600 dark:text-indigo-400">${r.day}</td>
+            <td class="py-2 px-4 font-semibold"><span class="inline-block w-2 h-2 rounded-full mr-1.5" style="background:${GROUP_COLORS[r.group]}"></span>${r.group}</td>
+            <td class="py-2 px-4">${r.item}</td>
+            <td class="py-2 px-4 text-right font-bold tabular-nums">${fmt(r.amount)}</td>
+          </tr>`).join('')
+        : `<tr><td colspan="4" class="py-6 text-center text-slate-400">Нема пронајдени трансакции.</td></tr>`;
+
+      document.getElementById('txTableFoot').innerHTML = `<tr><td colspan="3" class="py-2.5 px-4">ВКУПНО (${rows.length} внесови)</td><td class="py-2.5 px-4 text-right tabular-nums">${fmt(sum)}</td></tr>`;
+    }
+
+    function exportTransactionsCsv() {
+      const rows = [['Ден', 'Група', 'Атрибут', 'Износ (МКД)']];
+      getFlatAtomicEntries().forEach(r => rows.push([r.day, r.group, r.item, r.amount]));
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = 'domasen_budzet_december_2026.csv';
+      a.click();
+      toast('CSV фајлот е преземен.');
+    }
+
+    // =========================================================================
+    // 11. ТАБ 8: GOOGLE SHEETS SYNC (Буџет_и_Анализа + CORS-SAFE POST)
+    // =========================================================================
+    function logSync(msg) {
+      const area = document.getElementById('syncLogArea');
+      if (!area) return;
+      const line = document.createElement('div');
+      line.textContent = `[${new Date().toLocaleTimeString('mk-MK')}] ${msg}`;
+      area.prepend(line);
+    }
+
+    function loadGsUrl() {
+      const saved = safeLoad(GS_URL_KEY, '');
+      document.getElementById('gsWebAppUrl').value = saved || '';
+      const b = document.getElementById('gsStatusBadge');
+      b.textContent = saved ? 'Поврзано (URL зачуван)' : 'Неповрзано';
+      b.className = saved
+        ? 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200'
+        : 'text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200';
+    }
+
+    function saveGsUrl() {
+      const url = document.getElementById('gsWebAppUrl').value.trim();
+      const msg = document.getElementById('gsSyncMessage');
+      if (!url.startsWith('https://script.google.com/macros/s/') || !url.endsWith('/exec')) {
+        msg.textContent = 'Внесете валиден .../exec линк.';
+        msg.className = 'text-xs text-rose-600 ml-1';
+        return;
+      }
+      safeSave(GS_URL_KEY, url);
+      loadGsUrl();
+      msg.textContent = 'Линкот е зачуван.';
+      msg.className = 'text-xs text-emerald-600 ml-1';
+      logSync('Web App URL е успешно зачуван.');
+      toast('Web App URL е зачуван!');
+    }
+
+    async function pullFromGoogleSheets() {
+      const url = safeLoad(GS_URL_KEY, '');
+      const msg = document.getElementById('gsSyncMessage');
+      if (!url) { msg.textContent = 'Прво зачувајте Web App URL.'; return; }
+      msg.textContent = 'Се презема...';
+      logSync(`GET барање до ${url}?month=December2026 ...`);
+      try {
+        const res = await fetch(`${url}?month=December2026`);
+        const data = await res.json();
+        if (Array.isArray(data.incomes) && data.incomes.length) {
+          state.incomes = data.incomes.map((i, idx) => ({ id: i.rowIndex || idx + 1, ...i }));
+          logSync(`Ажурирани ${state.incomes.length} приходи/кредити од Буџет_и_Анализа.`);
+        }
+        if (Array.isArray(data.matrix) && data.matrix.length) {
+          data.matrix.forEach(remote => {
+            const local = state.matrix.find(r => r.group === remote.group && r.item === remote.item);
+            if (local && remote.days) local.days = remote.days;
+          });
+          logSync(`Ажурирани дневни внесови за ${data.matrix.length} ставки од December2026.`);
+        }
+        saveState();
+        renderAll();
+        msg.textContent = 'Успешно синхронизирано.';
+        toast('GET синхронизацијата е успешна.');
+      } catch (err) {
+        msg.textContent = 'Грешка: ' + err.message;
+        logSync('ГРЕШКА при GET: ' + err.message);
+      }
+    }
+
+    async function pushToGoogleSheets() {
+      const url = safeLoad(GS_URL_KEY, '');
+      const msg = document.getElementById('gsSyncMessage');
+      if (!url) { msg.textContent = 'Прво зачувајте Web App URL.'; return; }
+      msg.textContent = 'Се испраќа...';
+      const payload = {
+        action: 'updateDaily',
+        month: 'December2026',
+        item: 'Маркет',
+        day: '30.09',
+        value: (state.matrix.find(r => r.item === 'Маркет')?.days['30.09']) || 0
+      };
+      logSync('POST барање (text/plain;charset=utf-8): ' + JSON.stringify(payload));
+      try {
+        await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        msg.textContent = 'Испратено во Google Sheets.';
+        logSync('POST барањето е успешно испратено.');
+        toast('POST успешно испратен!');
+      } catch (err) {
+        msg.textContent = 'Грешка: ' + err.message;
+        logSync('ГРЕШКА при POST: ' + err.message);
+      }
+    }
+
+    function copyAppsScript() {
+      const ta = document.createElement('textarea');
+      ta.value = document.getElementById('appsScriptCode').textContent;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      toast('Code.gs е копиран!');
+    }
+
+    // =========================================================================
+    // 12. ИНИЦИЈАЛИЗАЦИЈА
+    // =========================================================================
+    function renderAll() {
+      renderHeaderControls();
+      renderPieTab();
+      renderMatrixTab();
+      renderAnalysisTab();
+      renderIncomeTab();
+      renderAiTab();
+      renderSavingsTab();
+      renderTransactionsTab();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      applyTheme();
+      loadGsUrl();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
